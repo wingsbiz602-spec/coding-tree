@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -50,11 +50,37 @@
   #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:#f3c25b;color:#1a1204;font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px;opacity:0;transition:.3s;z-index:9}
   #toast.show{opacity:1;transform:translateX(-50%)}
   footer{text-align:center;color:#4c5567;font:500 11px var(--mono);margin-top:26px}
+  html.locked main.maker{display:none}
+  html:not(.locked) #lock{display:none}
+  #lock{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:calc(48px + env(safe-area-inset-top)) 20px 40px;text-align:center}
+  #lock h1{font-size:24px}
+  #lock ol{list-style:none;text-align:left;margin:22px 0 6px;display:flex;flex-direction:column;gap:10px}
+  #lock li{background:rgba(14,20,32,.82);border:1px solid #1c2536;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.5;display:flex;gap:12px;align-items:flex-start;word-break:keep-all}
+  #lock li b{flex:0 0 26px;height:26px;border-radius:50%;background:#f3c25b;color:#1a1204;display:grid;place-items:center;font:800 13px var(--mono)}
+  #lock li em{font-style:normal;color:#f3c25b;font-weight:800}
+  .insta{background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af);color:#fff;text-decoration:none;display:block}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
-<main>
+<section id="lock">
+  <div class="kicker">CODING TREE · 2026</div>
+  <h1>코딩 트리는<br><em>인스타 DM 링크</em>로 만들 수 있어요</h1>
+  <pre class="tree">    <b>★</b>
+   /^\
+  /*.^\
+ /^.*.^\
+/.*^.^*.\
+   |_|</pre>
+  <ol>
+    <li><b>1</b><span>인스타 <em>@wingsbiz.official</em> 을 팔로우해요</span></li>
+    <li><b>2</b><span>코딩 트리 릴스에 <em>'트리'</em> 라고 댓글을 남겨요</span></li>
+    <li><b>3</b><span>DM으로 온 링크를 누르면 바로 만들 수 있어요</span></li>
+  </ol>
+  <a class="btn insta" href="https://www.instagram.com/wingsbiz.official/">인스타에서 링크 받기</a>
+  <footer>이미 DM 링크를 받았다면 그 링크로 다시 열어 주세요</footer>
+</section>
+<main class="maker">
   <div class="kicker">CODING TREE · 2026</div>
   <h1>글자로 자라는 트리,<br><em>카톡으로 선물하기</em></h1>
   <p class="sub">이름이랑 한마디만 쓰면 돼요.<br>받는 사람이 링크를 누르면 트리가 자라고 메시지가 떠요.</p>
@@ -96,6 +122,18 @@
   <footer>메시지는 링크 안에만 담겨요 · 서버에 저장하지 않아요</footer>
 </main>
 <div id="toast"></div>
+<script>
+/* DM 링크 잠금: ?k=코드 (코드는 해시로만 보관, 바꿀 땐 KEYS에 새 해시 추가·옛 해시 삭제) */
+(async()=>{
+  const KEYS=['e09cf3e235c2bbf8ec5b7c54b8f6aac544d139b1f0c5da2fc6b04c83aefccf21'];
+  const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const q=new URLSearchParams(location.search).get('k');
+  try{
+    if(q&&KEYS.includes(await sha(q))){localStorage.setItem('ct_k',await sha(q));history.replaceState(null,'',location.pathname);}
+    if(KEYS.includes(localStorage.getItem('ct_k'))) document.documentElement.classList.remove('locked');
+  }catch(e){}
+})();
+</script>
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous"></script>
 <script>
 const KAKAO_KEY="8479f0be51ae95234527a8cde52ef11c";
