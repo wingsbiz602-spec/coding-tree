@@ -25,6 +25,8 @@
   #hud b{color:#cfd6e2;font-weight:600}
   #fps{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));font:500 10.5px var(--mono);color:#7d8799;opacity:0;transition:opacity .6s}
   #fps i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffb020;margin-right:6px;vertical-align:1px;box-shadow:0 0 6px #ffb020}
+  #snd{position:absolute;right:10px;top:calc(34px + env(safe-area-inset-top));width:34px;height:34px;border-radius:50%;border:1px solid #243047;background:rgba(10,14,22,.7);color:#f3c25b;font-size:15px;cursor:pointer;z-index:3}
+  .rec #snd{display:none}
   #msg{position:absolute;left:0;right:0;bottom:68px;text-align:center;padding:0 22px;pointer-events:none}
   #msg .to,#msg .from{font:600 12.5px var(--mono);color:#f3c25b;letter-spacing:.04em;min-height:1.3em}
   #msg .body{font-weight:700;font-size:clamp(17px,5.2vw,23px);line-height:1.45;margin:6px 0 7px;min-height:1.45em;word-break:keep-all;
@@ -77,6 +79,7 @@
     <canvas id="cv"></canvas>
     <div id="hud"></div>
     <div id="fps"><i></i>30 fps</div>
+    <button id="snd" aria-label="소리 켜고 끄기">♪</button>
     <div id="msg"><div class="to" id="mTo"></div><div class="body" id="mBody"></div><div class="from" id="mFrom"></div></div>
     <div id="recui"><div id="recst">버튼을 누르면 12초쯤 녹화돼요. 화면을 끄지 마세요.</div><button id="recgo">🎬 영상 만들기 시작</button></div>
 <div id="recres"><video id="recvid" playsinline autoplay loop muted></video><div class="rb"><button id="recshare">💬 카톡으로 보내기</button><a id="recdl">⬇ 저장하기</a></div><p>카톡 대화방에서 + → 앨범으로 보내도 돼요</p></div>
@@ -184,7 +187,8 @@ const STARS=[];for(let i=0;i<90;i++)STARS.push({x:Math.random(),y:Math.random()*
 
 /* ---------- 상태 ---------- */
 let t0=0,started=false,last=0,shown=0,rot=0.6;
-const T={grow:[0.2,4.8],gar:[4.0,6.6],light:[5.4,7.0],orn:[5.6,7.4],star:7.3,gift:[7.6,8.9],msg:9.2};
+const T={grow:[0.2,4.8],gar:[4.0,6.6],light:[5.4,7.0],orn:[5.6,7.4],star:7.3,gift:[7.6,8.9],msg:1.4};
+const MSG_CPS=7;
 const ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3);
 const prog=(t,[a,b])=>ease((t-a)/(b-a));
 
@@ -346,15 +350,61 @@ function codeTick(){
   if(cc>=len){cl++;cc=0;}
 }
 
+
+/* ---------- 징글벨 오르골 (J. Pierpont 1857, 저작권 만료 곡 · 직접 연주) ---------- */
+const Music=(()=>{
+  let ac=null,master=null,dest=null,timer=null,next=0,idx=0,on=false,muted=false;
+  const N={C3:130.81,D3:146.83,F3:174.61,G3:196,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+  const A=[['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4]];
+  const B1=[['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]];
+  const B2=[['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4]];
+  const MEL=[...A,...B1,...A,...B2];
+  const BASS=['C3','C3','C3','C3','F3','C3','D3','G3','C3','C3','C3','C3','F3','C3','G3','C3'];
+  const BEAT=0.36;
+  // 음표 시작 박자 계산
+  let acc=0;const EV=MEL.map(([n,d])=>{const e={n,d,b:acc};acc+=d;return e;});const LEN=acc; // 64박
+  function bell(f,time,vol,len){
+    const o1=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain();
+    o1.type='sine';o1.frequency.value=f;o2.type='sine';o2.frequency.value=f*4.01;
+    g2.gain.value=0.18;o2.connect(g2);g2.connect(g);o1.connect(g);g.connect(master);
+    g.gain.setValueAtTime(0.0001,time);g.gain.exponentialRampToValueAtTime(vol,time+0.006);g.gain.exponentialRampToValueAtTime(0.0001,time+len);
+    o1.start(time);o2.start(time);o1.stop(time+len+0.05);o2.stop(time+len+0.05);
+  }
+  function pad(f,time,len){
+    const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(master);
+    g.gain.setValueAtTime(0.0001,time);g.gain.exponentialRampToValueAtTime(0.06,time+0.03);g.gain.exponentialRampToValueAtTime(0.0001,time+len);
+    o.start(time);o.stop(time+len+0.05);
+  }
+  let loop0=0;
+  function sched(){
+    while(next<ac.currentTime+0.5){
+      const e=EV[idx];const t=loop0+e.b*BEAT;
+      bell(N[e.n],t,0.16,Math.max(0.9,e.d*BEAT*2.2));
+      if(e.b%4===0) pad(N[BASS[e.b/4]],t,BEAT*3.6);
+      idx++; if(idx>=EV.length){idx=0;loop0+=LEN*BEAT;}
+      next=loop0+EV[idx].b*BEAT;
+    }
+  }
+  return {
+    init(){ if(ac) return; const C=window.AudioContext||window.webkitAudioContext; if(!C) return; ac=new C(); master=ac.createGain(); master.gain.value=muted?0:0.9; master.connect(ac.destination); },
+    stream(){ this.init(); if(!ac) return null; if(!dest){dest=ac.createMediaStreamDestination(); master.connect(dest);} return dest.stream; },
+    start(){ this.init(); if(!ac) return; ac.resume(); this.stop(); idx=0; loop0=ac.currentTime+0.15; next=loop0; on=true; timer=setInterval(sched,100); sched(); },
+    stop(){ on=false; clearInterval(timer); if(master&&ac){ const g=master.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(0.0001,ac.currentTime); g.setValueAtTime(muted?0:0.9,ac.currentTime+0.12);} },
+    toggle(){ muted=!muted; if(master) master.gain.setValueAtTime(muted?0:0.9,ac.currentTime); return muted; }
+  };
+})();
+
 /* ---------- 메시지 타이핑 ---------- */
 const mTo=document.getElementById('mTo'),mBody=document.getElementById('mBody'),mFrom=document.getElementById('mFrom');
 function typeInto(el,txt,speed){return new Promise(res=>{let i=0;el.classList.add('caret');const id=setInterval(()=>{i++;el.textContent=[...txt].slice(0,i).join('');if(i>=[...txt].length){clearInterval(id);el.classList.remove('caret');res();}},speed);});}
 let msgTimer=null;
 async function runMessage(){
-  if(DATA.t) await typeInto(mTo,`To. ${DATA.t}`,60);
-  await typeInto(mBody,DATA.m,85);
-  if(DATA.f) await typeInto(mFrom,`From. ${DATA.f}`,60);
-  setTimeout(()=>document.getElementById('end').classList.add('show'),700);
+  const sp=Math.round(1000/MSG_CPS);
+  if(DATA.t) await typeInto(mTo,`To. ${DATA.t}`,sp);
+  await typeInto(mBody,DATA.m,sp);
+  if(DATA.f) await typeInto(mFrom,`From. ${DATA.f}`,sp);
+  const wait=Math.max(700,(T.gift[1]+1.2)*1000-(performance.now()-t0));
+  setTimeout(()=>document.getElementById('end').classList.add('show'),wait);
 }
 
 /* ---------- 시작 ---------- */
@@ -375,7 +425,7 @@ function drawRecText(t,count){
   ctx.fillText(`rotation ${((rot*57.2958)%360).toFixed(1)}°`,14,29);ctx.fillText(`lights ${Math.round(70*prog(t,T.light))}/70`,14,43);ctx.fillText(`letters ${count.toLocaleString()}`,14,57);
   ctx.textAlign='right';ctx.fillText('● 30 fps',W-14,14);ctx.textAlign='left';
   if(t<T.msg) return;
-  const tt=t-T.msg, cps=12;
+  const tt=t-T.msg, cps=MSG_CPS;
   const toS=DATA.t?`To. ${DATA.t}`:'', fromS=DATA.f?`From. ${DATA.f}`:'';
   const a=[...toS],b=[...DATA.m],c=[...fromS];
   let n=Math.floor(tt*cps);
@@ -389,18 +439,19 @@ function drawRecText(t,count){
   ctx.font=`600 12px ${mono}`;ctx.fillStyle='#f3c25b';ctx.fillText(sc2,W/2,y+4);
   ctx.textAlign='left';
 }
-function recDuration(){return T.msg+([...(DATA.t?'To. '+DATA.t:'')].length+[...DATA.m].length+[...(DATA.f?'From. '+DATA.f:'')].length)/12+2.2;}
+function recDuration(){const n=[...(DATA.t?'To. '+DATA.t:'')].length+[...DATA.m].length+[...(DATA.f?'From. '+DATA.f:'')].length;return Math.max(T.gift[1]+3,T.msg+n/MSG_CPS+2.5);}
 function startRecording(){
   const st=document.getElementById('recst');
-  const types=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  const types=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   const mime=window.MediaRecorder?types.find(x=>MediaRecorder.isTypeSupported(x)):null;
   if(!mime||!cv.captureStream){st.textContent='이 브라우저는 영상 저장을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.';return;}
-  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:4e6});const parts=[];
+  const vs=cv.captureStream(30);const as=Music.stream();const ms=new MediaStream([...vs.getVideoTracks(),...(as?as.getAudioTracks():[])]);
+  const rec=new MediaRecorder(ms,{mimeType:mime,videoBitsPerSecond:4e6,audioBitsPerSecond:128000});const parts=[];
   rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
   rec.onstop=()=>{const type=mime.split(';')[0];const ext=type.includes('mp4')?'mp4':'webm';const blob=new Blob(parts,{type});showResult(blob,ext,type);};
-  rec.start(500);start();
+  rec.start(500);start();Music.start();
   const dur=recDuration();const t0r=performance.now();
-  const tick=setInterval(()=>{const e=(performance.now()-t0r)/1000;st.textContent=`영상 만드는 중… ${Math.max(0,Math.ceil(dur-e))}초`;if(e>=dur){clearInterval(tick);rec.stop();st.textContent='거의 다 됐어요';}},250);
+  const tick=setInterval(()=>{const e=(performance.now()-t0r)/1000;st.textContent=`영상 만드는 중… ${Math.max(0,Math.ceil(dur-e))}초`;if(e>=dur){clearInterval(tick);rec.stop();Music.stop();st.textContent='거의 다 됐어요';}},250);
 }
 function showResult(blob,ext,type){
   const url=URL.createObjectURL(blob);const name=`코딩트리_${DATA.t||'선물'}.${ext}`;
@@ -412,8 +463,9 @@ function showResult(blob,ext,type){
   if(navigator.canShare&&navigator.canShare({files:[file]})){sh.onclick=()=>navigator.share({files:[file]}).catch(()=>{});}else{sh.style.display='none';}
   document.getElementById('recst').textContent=`완성! ${(blob.size/1048576).toFixed(1)}MB`;
 }
-document.getElementById('open').onclick=()=>{document.getElementById('gate').classList.add('hide');start();};
-document.getElementById('replay').onclick=start;
+document.getElementById('open').onclick=()=>{document.getElementById('gate').classList.add('hide');start();Music.start();};
+document.getElementById('replay').onclick=()=>{start();Music.start();};
+document.getElementById('snd').onclick=e=>{const m=Music.toggle();e.currentTarget.textContent=m?'🔇':'♪';};
 if(REC){document.getElementById('gate').classList.add('hide');document.getElementById('recgo').onclick=()=>{document.getElementById('recgo').style.display='none';startRecording();};}
 else if(new URLSearchParams(location.search).has('auto')){document.getElementById('gate').classList.add('hide');setTimeout(start,300);}
 addEventListener('resize',resize);resize();requestAnimationFrame(frame);
