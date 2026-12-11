@@ -166,7 +166,13 @@ $('kgift').onclick=()=>{
       imageUrl:new URL('og.png',location.href).href,imageWidth:1200,imageHeight:630,link:{mobileWebUrl:URLV,webUrl:URLV}},
     buttons:[{title:'선물 열어보기',link:{mobileWebUrl:URLV,webUrl:URLV}}]});
 };
-$('video').onclick=()=>{location.href=URLV.replace('tree.html?','tree.html?rec=1&');};
+function openOutside(u){
+  const ua=navigator.userAgent||'';
+  if(/KAKAOTALK/i.test(ua)){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u); return true; }
+  if(/Android/i.test(ua)&&/(Instagram|FBAN|FBAV|NAVER|Line\/)/i.test(ua)){ const x=new URL(u); location.href=`intent://${x.host}${x.pathname}${x.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u)};end`; return true; }
+  return false;
+}
+$('video').onclick=()=>{const u=URLV.replace('tree.html?','tree.html?rec=1&');if(!openOutside(u))location.href=u;};
 $('preview').onclick=()=>window.open(URLV,'_blank');
 
 /* 배경: 눈 + 글자 */

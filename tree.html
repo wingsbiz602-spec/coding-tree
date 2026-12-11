@@ -63,6 +63,7 @@
   .rec #view{height:100%}
   .rec #recui{display:flex;position:fixed;left:0;right:0;bottom:14px;flex-direction:column;align-items:center;gap:8px;z-index:6}
   #recst{font:600 12.5px var(--mono);color:#cfd6e2;background:rgba(5,7,13,.7);padding:6px 12px;border-radius:999px}
+  #recout{font:800 15px inherit;font-family:inherit;border:0;border-radius:999px;padding:13px 22px;background:#fee500;color:#191600}
   #recgo{font:800 15px inherit;font-family:inherit;border:0;border-radius:999px;padding:13px 26px;background:#f3c25b;color:#1a1204}
   #recres{position:fixed;inset:0;background:rgba(5,7,13,.94);z-index:8;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
   #recres video{max-height:66vh;max-width:90vw;border-radius:14px;border:1px solid #243047}
@@ -92,7 +93,7 @@
     <div id="fps"><i></i>30 fps</div>
     <button id="snd" aria-label="소리 켜고 끄기">♪</button>
     <div id="msg"><div class="to" id="mTo"></div><div class="body" id="mBody"></div><div class="from" id="mFrom"></div></div>
-    <div id="recui"><div id="recst">버튼을 누르면 12초쯤 녹화돼요. 화면을 끄지 마세요.</div><button id="recgo">🎬 영상 만들기 시작</button></div>
+    <div id="recui"><div id="recst">버튼을 누르면 몇 초 만에 영상이 만들어져요</div><button id="recgo">🎬 영상 만들기 시작</button><button id="recout" style="display:none">🌐 브라우저로 열어서 저장하기</button></div>
 <div id="recres"><video id="recvid" playsinline autoplay loop muted></video><div class="rb"><button id="recshare">💬 카톡으로 보내기</button><a id="recdl">⬇ 저장하기</a></div><p>카톡 대화방에서 + → 앨범으로 보내도 돼요</p></div>
 <div id="end"><button id="replay">다시 보기</button><button id="mine">나도 보내기 🎄</button></div>
 <div id="ig"><div class="sh"><p class="k">나도 코딩 트리 보내기</p><h3>인스타 릴스에 <em>'트리'</em> 댓글을 남기면<br>만드는 링크를 DM으로 보내드려요</h3>
@@ -528,6 +529,16 @@ document.getElementById('mine').onclick=()=>document.getElementById('ig').classL
 document.querySelector('#ig .x').onclick=()=>document.getElementById('ig').classList.remove('show');
 document.getElementById('replay').onclick=()=>{start();Music.start();};
 document.getElementById('snd').onclick=e=>{const m=Music.toggle();e.currentTarget.textContent=m?'🔇':'♪';};
+function openOutside(u){
+  const ua=navigator.userAgent||'';
+  if(/KAKAOTALK/i.test(ua)){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u); return true; }
+  if(/Android/i.test(ua)&&/(Instagram|FBAN|FBAV|NAVER|Line\/)/i.test(ua)){ const x=new URL(u); location.href=`intent://${x.host}${x.pathname}${x.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u)};end`; return true; }
+  return false;
+}
+const INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\//i.test(navigator.userAgent||'');
+if(REC&&INAPP){const st=document.getElementById('recst');st.textContent='앱 안에서는 영상 저장이 막혀 있어요';const o=document.getElementById('recout');o.style.display='block';document.getElementById('recgo').style.display='none';
+  o.onclick=()=>{ if(!openOutside(location.href)) st.textContent='오른쪽 위 ⋯ 메뉴 → 다른 브라우저로 열기를 눌러 주세요'; };
+  if(/KAKAOTALK/i.test(navigator.userAgent)) setTimeout(()=>openOutside(location.href),300);}
 if(REC){document.getElementById('gate').classList.add('hide');document.getElementById('recgo').onclick=async()=>{document.getElementById('recgo').style.display='none';document.getElementById('recst').textContent='음악 준비 중…';await Music.ready().catch(()=>{});startVideo();};}
 else if(new URLSearchParams(location.search).has('auto')){document.getElementById('gate').classList.add('hide');setTimeout(start,300);}
 addEventListener('resize',resize);resize();requestAnimationFrame(frame);
