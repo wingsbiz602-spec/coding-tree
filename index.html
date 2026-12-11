@@ -83,17 +83,23 @@
       <div class="ok">🎄 트리가 준비됐어요</div>
       <div class="link" id="link"></div>
       <div class="row">
-        <button class="btn kakao" id="share">카톡으로 보내기</button>
+        <button class="btn kakao" id="kgift">🎁 카톡 선물 카드로 보내기</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="share">다른 앱으로</button>
         <button class="btn ghost" id="copy">링크 복사</button>
       </div>
-      <div class="row"><button class="btn ghost" id="preview">내가 먼저 보기</button></div>
-      <p class="tip">'카톡으로 보내기'를 누르면 공유 창이 떠요. 카카오톡을 고르면 돼요.<br>공유 창이 안 뜨면 '링크 복사' 후 카톡에 붙여넣으세요.</p>
+      <div class="row"><button class="btn ghost" id="video">🎬 움짤 영상으로 저장</button><button class="btn ghost" id="preview">내가 먼저 보기</button></div>
+      <p class="tip">'카톡 선물 카드로 보내기'를 누르면 카카오톡이 열리고 친구를 고르면 돼요.</p>
     </div>
   </div>
   <footer>메시지는 링크 안에만 담겨요 · 서버에 저장하지 않아요</footer>
 </main>
 <div id="toast"></div>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous"></script>
 <script>
+const KAKAO_KEY="8479f0be51ae95234527a8cde52ef11c";
+try{ if(window.Kakao&&!Kakao.isInitialized()) Kakao.init(KAKAO_KEY);}catch(e){}
 const $=id=>document.getElementById(id);
 const to=$('to'),from=$('from'),msg=$('msg'),make=$('make');
 function check(){ $('cnt').textContent=[...msg.value].length; make.disabled=!(to.value.trim()&&from.value.trim()&&msg.value.trim()); $('done').classList.remove('show'); }
@@ -103,7 +109,7 @@ function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.f
 let URLV='';
 make.onclick=()=>{
   const o={t:to.value.trim(),f:from.value.trim(),m:msg.value.trim()};
-  URLV=new URL('tree.html',location.href).href.split('#')[0]+'#d='+enc(o);
+  URLV=new URL('tree.html',location.href).href.split('#')[0].split('?')[0]+'?d='+enc(o);
   $('link').textContent=URLV; $('done').classList.add('show');
   $('done').scrollIntoView({behavior:'smooth',block:'center'});
 };
@@ -114,6 +120,15 @@ $('share').onclick=async()=>{
   const data={title:'🎄 코딩 트리가 도착했어요',text:`${to.value.trim()}님에게 ${from.value.trim()}님이 코딩 트리를 보냈어요 🎄`,url:URLV};
   if(navigator.share){try{await navigator.share(data);}catch(e){} } else copy();
 };
+$('kgift').onclick=()=>{
+  const t=to.value.trim(),f=from.value.trim();
+  if(!(window.Kakao&&Kakao.isInitialized())){copy();return;}
+  Kakao.Share.sendDefault({objectType:'feed',
+    content:{title:`🎁 ${t}님, ${f}님이 코딩 트리를 보냈어요`,description:'눌러서 열어 보세요. 글자로 자라는 트리 안에 메시지가 들어 있어요.',
+      imageUrl:new URL('og.png',location.href).href,imageWidth:1200,imageHeight:630,link:{mobileWebUrl:URLV,webUrl:URLV}},
+    buttons:[{title:'선물 열어보기',link:{mobileWebUrl:URLV,webUrl:URLV}}]});
+};
+$('video').onclick=()=>{location.href=URLV.replace('tree.html?','tree.html?rec=1&');};
 $('preview').onclick=()=>window.open(URLV,'_blank');
 
 /* 배경: 눈 + 글자 */

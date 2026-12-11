@@ -55,6 +55,20 @@
   #end.show{opacity:1;pointer-events:auto}
   #end button{background:rgba(255,255,255,.08);color:#e8ecf3;border:1px solid rgba(255,255,255,.14);padding:11px 20px;font-size:13.5px}
   #end a{background:#f3c25b;color:#1a1204;text-decoration:none;padding:11px 20px;font-size:13.5px;font-weight:700}
+  #recui,#recres{display:none}
+  .rec #code,.rec #hud,.rec #fps,.rec #msg,.rec #end{display:none!important}
+  .rec #stage{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*9/16 - 60px));aspect-ratio:9/16;height:auto}
+  .rec #view{height:100%}
+  .rec #recui{display:flex;position:fixed;left:0;right:0;bottom:14px;flex-direction:column;align-items:center;gap:8px;z-index:6}
+  #recst{font:600 12.5px var(--mono);color:#cfd6e2;background:rgba(5,7,13,.7);padding:6px 12px;border-radius:999px}
+  #recgo{font:800 15px inherit;font-family:inherit;border:0;border-radius:999px;padding:13px 26px;background:#f3c25b;color:#1a1204}
+  #recres{position:fixed;inset:0;background:rgba(5,7,13,.94);z-index:8;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+  #recres video{max-height:66vh;max-width:90vw;border-radius:14px;border:1px solid #243047}
+  #recres .rb{display:flex;gap:10px}
+  #recres button,#recres a{font:800 15px inherit;font-family:inherit;border:0;border-radius:999px;padding:13px 22px;text-decoration:none}
+  #recshare{background:#fee500;color:#191600}
+  #recdl{background:#141c2a;color:#e8ecf3;border:1px solid #243047!important}
+  #recres p{color:#7d8799;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -64,7 +78,9 @@
     <div id="hud"></div>
     <div id="fps"><i></i>30 fps</div>
     <div id="msg"><div class="to" id="mTo"></div><div class="body" id="mBody"></div><div class="from" id="mFrom"></div></div>
-    <div id="end"><button id="replay">다시 보기</button><a id="mine" href="./">나도 보내기 🎄</a></div>
+    <div id="recui"><div id="recst">버튼을 누르면 12초쯤 녹화돼요. 화면을 끄지 마세요.</div><button id="recgo">🎬 영상 만들기 시작</button></div>
+<div id="recres"><video id="recvid" playsinline autoplay loop muted></video><div class="rb"><button id="recshare">💬 카톡으로 보내기</button><a id="recdl">⬇ 저장하기</a></div><p>카톡 대화방에서 + → 앨범으로 보내도 돼요</p></div>
+<div id="end"><button id="replay">다시 보기</button><a id="mine" href="./">나도 보내기 🎄</a></div>
   </div>
   <div id="code">
     <div class="bar"><span class="tab">christmas_tree.js</span><span class="run"><i></i>running · 30 fps</span></div>
@@ -87,7 +103,7 @@
 /* ---------- 데이터 (#d=base64url JSON) ---------- */
 function decodeData(){
   try{
-    const h=location.hash.replace(/^#/,''); const p=new URLSearchParams(h); const d=p.get('d'); if(!d) return null;
+    const d=new URLSearchParams(location.search).get('d')||new URLSearchParams(location.hash.replace(/^#/,'')).get('d'); if(!d) return null;
     const b=atob(d.replace(/-/g,'+').replace(/_/g,'/')); const bytes=Uint8Array.from(b,c=>c.charCodeAt(0));
     return JSON.parse(new TextDecoder().decode(bytes));
   }catch(e){return null}
@@ -100,11 +116,14 @@ document.getElementById('gateTxt').innerHTML=`<em>${esc(DATA.t||'당신')}</em>$
 if(DATA.t) document.title=`🎄 ${DATA.t}님에게 코딩 트리가 도착했어요`;
 
 /* ---------- 캔버스 ---------- */
+const REC=new URLSearchParams(location.search).has('rec');
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),view=document.getElementById('view');
+if(REC) document.documentElement.classList.add('rec');
 let W,H,DPR,CW,CH,COLS,ROWS;
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2.5);
   W=view.clientWidth;H=view.clientHeight;
+  if(REC){W=360;H=640;DPR=2;}
   cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
   CW=Math.max(3.6,Math.min(5.2,W/96));CH=CW*1.3;
   COLS=Math.ceil(W/CW);ROWS=Math.ceil(H/CH);
@@ -192,8 +211,8 @@ function draw(t,sec){
   for(const s of STARS){const a=0.15+0.35*(0.5+0.5*Math.sin(sec*1.7+s.p));ctx.fillStyle=`rgba(200,210,235,${a})`;ctx.fillText(s.c,s.x*W,s.y*H);}
 
   zb.fill(-9);cb.fill(0);
-  const sc=Math.min(W*1.05,H*0.57);    // 트리 크기
-  const cx=W/2, baseY=H*0.685, f=3.2;
+  const sc=REC?Math.min(W*1.1,H*0.6):Math.min(W*1.05,H*0.57);    // 트리 크기
+  const cx=W/2, baseY=H*(REC?0.73:0.685), f=3.2;
   const cs=Math.cos(rot),sn=Math.sin(rot);
   const g=started?prog(t,T.grow):0;
   const proj=(p)=>{const x=p.x*cs+p.z*sn,z=-p.x*sn+p.z*cs;const k=f/(f-z);return [ (cx+x*sc*k)/CW, (baseY-p.y*sc*k*1.0)/CH, z];};
@@ -263,8 +282,9 @@ function draw(t,sec){
   for(const s of SNOW){ s.y+=s.v*0.016; s.w+=0.02; if(s.y>1.02){s.y=-0.02;s.x=Math.random();}
     ctx.fillStyle=`rgba(235,242,255,${0.55*s.b})`; ctx.fillText(s.c,(s.x+0.01*Math.sin(s.w))*W,s.y*H);}
 
+  if(REC&&started) drawRecText(t,count);
   // HUD
-  if(started){ hud.innerHTML=`<b>@${esc(DATA.f||'my')}.tree</b><br>rotation ${((rot*57.2958)%360).toFixed(1)}°<br>lights ${Math.round(70*prog(t,T.light))}/70<br>letters ${count.toLocaleString()}`; }
+  if(started&&!REC){ hud.innerHTML=`<b>@${esc(DATA.f||'my')}.tree</b><br>rotation ${((rot*57.2958)%360).toFixed(1)}°<br>lights ${Math.round(70*prog(t,T.light))}/70<br>letters ${count.toLocaleString()}`; }
 }
 
 function drawGifts(t,cx,baseY,sc){
@@ -347,9 +367,55 @@ function start(){
   cl=0;cc=0;clearInterval(codeTimer);linesEl.innerHTML='';codeTimer=setInterval(codeTick,42);
   clearTimeout(msgTimer);msgTimer=setTimeout(runMessage,T.msg*1000);
 }
+function drawRecText(t,count){
+  const mono=getComputedStyle(document.body).getPropertyValue('--mono');
+  ctx.textBaseline='top';ctx.textAlign='left';
+  ctx.font=`600 10px ${mono}`;ctx.fillStyle='#cfd6e2';ctx.fillText(`@${DATA.f||'my'}.tree`,14,14);
+  ctx.font=`500 10px ${mono}`;ctx.fillStyle='#7d8799';
+  ctx.fillText(`rotation ${((rot*57.2958)%360).toFixed(1)}°`,14,29);ctx.fillText(`lights ${Math.round(70*prog(t,T.light))}/70`,14,43);ctx.fillText(`letters ${count.toLocaleString()}`,14,57);
+  ctx.textAlign='right';ctx.fillText('● 30 fps',W-14,14);ctx.textAlign='left';
+  if(t<T.msg) return;
+  const tt=t-T.msg, cps=12;
+  const toS=DATA.t?`To. ${DATA.t}`:'', fromS=DATA.f?`From. ${DATA.f}`:'';
+  const a=[...toS],b=[...DATA.m],c=[...fromS];
+  let n=Math.floor(tt*cps);
+  const sa=a.slice(0,n).join('');n-=a.length;const sb=b.slice(0,Math.max(0,n)).join('');n-=b.length;const sc2=c.slice(0,Math.max(0,n)).join('');
+  ctx.textAlign='center';
+  let y=H*0.80;
+  ctx.font=`600 12px ${mono}`;ctx.fillStyle='#f3c25b';ctx.fillText(sa,W/2,y);y+=22;
+  ctx.font='800 19px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='rgba(255,214,120,.35)';ctx.shadowBlur=14;
+  const lines=[];let cur='';for(const ch of sb){if(ctx.measureText(cur+ch).width>320){lines.push(cur);cur=ch;}else cur+=ch;}lines.push(cur);
+  for(const l of lines){ctx.fillText(l,W/2,y);y+=27;} ctx.shadowBlur=0;
+  ctx.font=`600 12px ${mono}`;ctx.fillStyle='#f3c25b';ctx.fillText(sc2,W/2,y+4);
+  ctx.textAlign='left';
+}
+function recDuration(){return T.msg+([...(DATA.t?'To. '+DATA.t:'')].length+[...DATA.m].length+[...(DATA.f?'From. '+DATA.f:'')].length)/12+2.2;}
+function startRecording(){
+  const st=document.getElementById('recst');
+  const types=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  const mime=window.MediaRecorder?types.find(x=>MediaRecorder.isTypeSupported(x)):null;
+  if(!mime||!cv.captureStream){st.textContent='이 브라우저는 영상 저장을 지원하지 않아요. 크롬이나 사파리에서 열어 주세요.';return;}
+  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:mime,videoBitsPerSecond:4e6});const parts=[];
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  rec.onstop=()=>{const type=mime.split(';')[0];const ext=type.includes('mp4')?'mp4':'webm';const blob=new Blob(parts,{type});showResult(blob,ext,type);};
+  rec.start(500);start();
+  const dur=recDuration();const t0r=performance.now();
+  const tick=setInterval(()=>{const e=(performance.now()-t0r)/1000;st.textContent=`영상 만드는 중… ${Math.max(0,Math.ceil(dur-e))}초`;if(e>=dur){clearInterval(tick);rec.stop();st.textContent='거의 다 됐어요';}},250);
+}
+function showResult(blob,ext,type){
+  const url=URL.createObjectURL(blob);const name=`코딩트리_${DATA.t||'선물'}.${ext}`;
+  const box=document.getElementById('recres');box.style.display='flex';
+  document.getElementById('recvid').src=url;
+  const dl=document.getElementById('recdl');dl.href=url;dl.download=name;
+  const file=new File([blob],name,{type});
+  const sh=document.getElementById('recshare');
+  if(navigator.canShare&&navigator.canShare({files:[file]})){sh.onclick=()=>navigator.share({files:[file]}).catch(()=>{});}else{sh.style.display='none';}
+  document.getElementById('recst').textContent=`완성! ${(blob.size/1048576).toFixed(1)}MB`;
+}
 document.getElementById('open').onclick=()=>{document.getElementById('gate').classList.add('hide');start();};
 document.getElementById('replay').onclick=start;
-if(new URLSearchParams(location.search).has('auto')){document.getElementById('gate').classList.add('hide');setTimeout(start,300);}
+if(REC){document.getElementById('gate').classList.add('hide');document.getElementById('recgo').onclick=()=>{document.getElementById('recgo').style.display='none';startRecording();};}
+else if(new URLSearchParams(location.search).has('auto')){document.getElementById('gate').classList.add('hide');setTimeout(start,300);}
 addEventListener('resize',resize);resize();requestAnimationFrame(frame);
 </script>
 </body>
