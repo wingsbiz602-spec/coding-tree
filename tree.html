@@ -56,7 +56,7 @@
   #end{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:10px;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;z-index:4}
   #end.show{opacity:1;pointer-events:auto}
   #end button{background:rgba(255,255,255,.08);color:#e8ecf3;border:1px solid rgba(255,255,255,.14);padding:11px 20px;font-size:13.5px}
-  #end a{background:#f3c25b;color:#1a1204;text-decoration:none;padding:11px 20px;font-size:13.5px;font-weight:700}
+  #end a,#end #mine{background:#f3c25b;border:0;color:#1a1204;text-decoration:none;padding:11px 20px;font-size:13.5px;font-weight:700}
   #recui,#recres{display:none}
   .rec #code,.rec #hud,.rec #fps,.rec #msg,.rec #end{display:none!important}
   .rec #stage{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*9/16 - 60px));aspect-ratio:9/16;height:auto}
@@ -71,6 +71,17 @@
   #recshare{background:#fee500;color:#191600}
   #recdl{background:#141c2a;color:#e8ecf3;border:1px solid #243047!important}
   #recres p{color:#7d8799;font-size:12.5px}
+  #ig{position:fixed;inset:0;background:rgba(3,5,10,.72);z-index:9;display:none;align-items:flex-end;justify-content:center}
+  #ig.show{display:flex}
+  #ig .sh{width:100%;max-width:440px;background:#0e1420;border:1px solid #1c2536;border-radius:22px 22px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom));text-align:center}
+  #ig .k{font:600 11px var(--mono);color:#7d8799;letter-spacing:.14em}
+  #ig h3{font-size:19px;line-height:1.45;margin:8px 0 14px;word-break:keep-all}
+  #ig h3 em{font-style:normal;color:#f3c25b}
+  #ig ol{list-style:none;display:flex;flex-direction:column;gap:7px;text-align:left;margin-bottom:16px}
+  #ig li{background:#0a0e16;border:1px solid #1c2536;border-radius:12px;padding:11px 13px;font-size:14.5px;display:flex;gap:10px;align-items:center}
+  #ig li b{flex:0 0 22px;height:22px;border-radius:50%;background:#f3c25b;color:#1a1204;display:grid;place-items:center;font:800 12px var(--mono)}
+  #ig .go{display:block;border-radius:14px;padding:15px;font-weight:800;font-size:16px;color:#fff;text-decoration:none;background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af)}
+  #ig .x{margin-top:8px;background:none;border:0;color:#7d8799;font:600 14px inherit;font-family:inherit;padding:10px;width:100%}
 </style>
 </head>
 <body>
@@ -83,7 +94,10 @@
     <div id="msg"><div class="to" id="mTo"></div><div class="body" id="mBody"></div><div class="from" id="mFrom"></div></div>
     <div id="recui"><div id="recst">버튼을 누르면 12초쯤 녹화돼요. 화면을 끄지 마세요.</div><button id="recgo">🎬 영상 만들기 시작</button></div>
 <div id="recres"><video id="recvid" playsinline autoplay loop muted></video><div class="rb"><button id="recshare">💬 카톡으로 보내기</button><a id="recdl">⬇ 저장하기</a></div><p>카톡 대화방에서 + → 앨범으로 보내도 돼요</p></div>
-<div id="end"><button id="replay">다시 보기</button><a id="mine" href="./">나도 보내기 🎄</a></div>
+<div id="end"><button id="replay">다시 보기</button><button id="mine">나도 보내기 🎄</button></div>
+<div id="ig"><div class="sh"><p class="k">나도 코딩 트리 보내기</p><h3>인스타 릴스에 <em>'트리'</em> 댓글을 남기면<br>만드는 링크를 DM으로 보내드려요</h3>
+<ol><li><b>1</b>@wingsbiz.official 팔로우</li><li><b>2</b>코딩 트리 릴스에 '트리' 댓글</li><li><b>3</b>DM 링크로 바로 만들기</li></ol>
+<a class="go" href="https://www.instagram.com/wingsbiz.official/">인스타에서 링크 받기</a><button class="x">닫기</button></div></div>
   </div>
   <div id="code">
     <div class="bar"><span class="tab">christmas_tree.js</span><span class="run"><i></i>running · 30 fps</span></div>
@@ -445,6 +459,8 @@ function showResult(blob,ext,type){
   document.getElementById('recst').textContent=`완성! ${(blob.size/1048576).toFixed(1)}MB`;
 }
 document.getElementById('open').onclick=()=>{document.getElementById('gate').classList.add('hide');start();Music.start();};
+document.getElementById('mine').onclick=()=>document.getElementById('ig').classList.add('show');
+document.querySelector('#ig .x').onclick=()=>document.getElementById('ig').classList.remove('show');
 document.getElementById('replay').onclick=()=>{start();Music.start();};
 document.getElementById('snd').onclick=e=>{const m=Music.toggle();e.currentTarget.textContent=m?'🔇':'♪';};
 if(REC){document.getElementById('gate').classList.add('hide');document.getElementById('recgo').onclick=async()=>{document.getElementById('recgo').style.display='none';document.getElementById('recst').textContent='음악 준비 중…';await Music.ready().catch(()=>{});startRecording();};}
