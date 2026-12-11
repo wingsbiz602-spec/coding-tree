@@ -29,7 +29,7 @@
   .rec #snd{display:none}
   #msg{position:absolute;left:0;right:0;bottom:68px;text-align:center;padding:0 22px;pointer-events:none}
   #msg .to,#msg .from{font:600 12.5px var(--mono);color:#f3c25b;letter-spacing:.04em;min-height:1.3em}
-  #msg .body{font-weight:700;font-size:clamp(17px,5.2vw,23px);line-height:1.45;margin:6px 0 7px;min-height:1.45em;word-break:keep-all;
+  #msg .body{white-space:pre-line;font-weight:700;font-size:clamp(17px,5.2vw,23px);line-height:1.45;margin:6px 0 7px;min-height:1.45em;word-break:keep-all;
     text-shadow:0 0 18px rgba(255,214,120,.25)}
   .caret::after{content:"";display:inline-block;width:2px;height:1em;background:#f3c25b;margin-left:3px;vertical-align:-2px;animation:bl 1s steps(1) infinite}
   @keyframes bl{50%{opacity:0}}
@@ -414,7 +414,7 @@ function drawRecText(t,count){
   let y=H*0.80;
   ctx.font=`600 12px ${mono}`;ctx.fillStyle='#f3c25b';ctx.fillText(sa,W/2,y);y+=22;
   ctx.font='800 19px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';ctx.fillStyle='#fff';ctx.shadowColor='rgba(255,214,120,.35)';ctx.shadowBlur=14;
-  const lines=[];let cur='';for(const ch of sb){if(ctx.measureText(cur+ch).width>320){lines.push(cur);cur=ch;}else cur+=ch;}lines.push(cur);
+  const lines=[];let cur='';for(const ch of sb){if(ch==='\n'){lines.push(cur);cur='';continue;}if(ctx.measureText(cur+ch).width>320){lines.push(cur);cur=ch;}else cur+=ch;}lines.push(cur);
   for(const l of lines){ctx.fillText(l,W/2,y);y+=27;} ctx.shadowBlur=0;
   ctx.font=`600 12px ${mono}`;ctx.fillStyle='#f3c25b';ctx.fillText(sc2,W/2,y+4);
   ctx.textAlign='left';

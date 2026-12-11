@@ -108,7 +108,7 @@ $('chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){msg.valu
 function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 let URLV='';
 make.onclick=()=>{
-  const o={t:to.value.trim(),f:from.value.trim(),m:msg.value.trim()};
+  const o={t:to.value.trim(),f:from.value.trim(),m:msg.value.trim().replace(/\r/g,'').replace(/\n{2,}/g,'\n').split('\n').slice(0,4).join('\n')};
   URLV=new URL('tree.html',location.href).href.split('#')[0].split('?')[0]+'?d='+enc(o);
   $('link').textContent=URLV; $('done').classList.add('show');
   $('done').scrollIntoView({behavior:'smooth',block:'center'});
